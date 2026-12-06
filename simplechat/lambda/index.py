@@ -195,6 +195,7 @@ def lambda_handler(event, context):
                 "maxTokens": 512,
                 "stopSequences": [],
                 "temperature": 0.7,
+                # "temperature": 0.3,
                 "topP": 0.9
             }
         }
