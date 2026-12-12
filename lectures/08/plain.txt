@@ -1,0 +1,271 @@
+STEP1　ゲートを実行して run を記録し、MLflow で読む
+
+STEP2 出典の指示を消す　→　テストは通るが、ゲートで止まる　→　原因を切り分ける
+
+STEP3 変更を元に戻し、ゲートを通す
+
+STEP1
+uv run --with mlflow==3.18.0 python -m app.gate
+[条件] モデル gemini-3.5-flash-lite ／ 指示 b922c00126d0 ／ 評価セット data/eval/lec08_regression.jsonl v1 ／ コミット 5b038ca
+[段階0] テストを実行します（LLM を呼びません）
+  28 passed in 4.46s
+  ベースラインから変わったもの: なし（答えを決めるものは同じです。CI なら段階1を省けます）
+[段階1] 退行ケース 3 件で回答を作り、ルールで判定します（LLM を呼びます）
+  lec01-5steps   出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・2.7 秒）
+  lec02-lora     出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・1.6 秒）
+  lec03-loop     出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 3 回・2.8 秒）
+[集計]
+  退行ケースの合格率: 1.00（ベースライン 1.00 ± 0.00）
+  出典付与率: 1.00（ベースライン 1.00 ± 0.00）
+  検索エラーの割合: 0.00（ベースライン 0.00）
+  1回の質問のモデル応答: 2.33（ベースライン 2.33）
+  1回の質問の時間: 平均 2.3 秒・中央値 2.7 秒・最大 2.8 秒（ベースライン 平均 2.6 秒）
+[判定] 合格：退行ケースはすべて合格しました
+[run] MLflow に記録しました（experiment: lec08-gate ／ run: 5b038ca）
+  画面で見るには、別のターミナルで次を実行します:
+  uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
+2026/12/12 05:07:36 INFO mlflow.tracing.export.async_export_queue: Flushing the async trace logging queue before program exit. This may take a while...
+
+# runの記録
+Metrics (12)
+Search metrics
+Metric
+Value
+pass_rate
+1
+citation_rate
+1
+expected_lecture_rate
+1
+search_error_rate
+0
+requests_per_question
+2.3333333333333335
+searches_per_question
+1.3333333333333333
+latency_sec
+2.3466666666666667
+latency_sec_median
+2.66
+latency_sec_max
+2.75
+input_tokens
+10569
+output_tokens
+691
+cost_usd
+0.0048982
+Parameters (13)
+Search parameters
+Parameter
+Value
+model
+gemini-3.5-flash-lite
+instructions_sha
+b922c00126d0
+tools_sha
+a56c8c139d05
+index_sha
+600d7a3633d8
+embedding_model
+gemini-embedding-001 (768次元)
+rag_top_k
+5
+eval_set
+data/eval/lec08_regression.jsonl v1
+eval_set_sha
+c30b872a05e2
+judge
+ルール判定（LLM 採点なし）
+git_commit
+5b038ca
+git_dirty
+False
+repeat
+1
+model_version
+gemini-3.5-flash-lite
+
+
+# トレースを読む
+Inputs
+query
+ループ ツールの結果を自動的にモデルに入力する
+Outputs
+results
+- page_id: lec03-main-p012
+  document_id: lec03-main
+  lecture: 3
+  document_title: AIエージェント
+  section: Part 2 エージェントを組み立てる
+  title: ループ：ツールの結果を自動的にモデルに入力する
+  page: 12
+  content: |-
+    ループ：ツールの結果を自動的にモデルに入力する
+    出典）Willison「tools in a loop」（2025/9/18）、Yao et al.（2022）ReAct を基に作成。
+    ©MATSUO-IWASAWA LAB, THE UNIVERSITY OF TOKYO
+
+
+
+STEP2
+uv run --with mlflow==3.18.0 python -m app.gate --name 出典の指示なし
+[条件] モデル gemini-3.5-flash-lite ／ 指示 f5b3ae3f5037 ／ 評価セット data/eval/lec08_regression.jsonl v1 ／ コミット 5b038ca（未コミットの変更あり）
+[段階0] テストを実行します（LLM を呼びません）
+  28 passed in 4.66s
+  ベースラインから変わったもの: 指示（答えが変わりうるので、段階1で測る必要があります）
+[段階1] 退行ケース 3 件で回答を作り、ルールで判定します（LLM を呼びます）
+  lec01-5steps   出典 ✗  検索 ✓  検索エラーなし ✓  根拠の回 ✗  → 不合格（モデル応答 2 回・2.0 秒）
+      回答の冒頭: 第1回資料（講義資料 p.34, 54 など）によると、AIエンジニアリングにおける5つの工程は以下の通りです。  1. **問題設定**    - 入力と出力…
+  lec02-lora     出典 ✗  検索 ✓  検索エラーなし ✓  根拠の回 ✗  → 不合格（モデル応答 2 回・1.8 秒）
+      回答の冒頭: 第2回の講義資料によると、LoRAでは以下のようになっています。  * **固定するもの（学習しないもの）**：   * 元の重み（本体）  * **学習するも…
+  lec03-loop     出典 ✗  検索 ✓  検索エラーなし ✓  根拠の回 ✗  → 不合格（モデル応答 3 回・2.9 秒）
+      回答の冒頭: 第3回講義資料では、エージェントの「ループ」の仕組みとして、以下のような構成や流れが説明されています。  - **基本的な仕組みと流れ**   - モデルが次の…
+[集計]
+  退行ケースの合格率: 0.00（ベースライン 1.00 ± 0.00）
+  出典付与率: 0.00（ベースライン 1.00 ± 0.00）
+  検索エラーの割合: 0.00（ベースライン 0.00）
+  1回の質問のモデル応答: 2.33（ベースライン 2.33）
+  1回の質問の時間: 平均 2.2 秒・中央値 2.0 秒・最大 2.9 秒（ベースライン 平均 2.6 秒）
+[判定] 不合格：退行ケースのうち 3 件が不合格です。この変更はゲートで止まります
+[run] MLflow に記録しました（experiment: lec08-gate ／ run: 出典の指示なし）
+  画面で見るには、別のターミナルで次を実行します:
+  uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
+2026/12/12 05:25:44 INFO mlflow.tracing.export.async_export_queue: Flushing the async trace logging queue before program exit. This may take a while...
+
+
+
+Metrics (12)
+Search metrics
+Metric
+Value
+pass_rate
+0
+citation_rate
+0
+expected_lecture_rate
+0
+search_error_rate
+0
+requests_per_question
+2.3333333333333335
+searches_per_question
+1.3333333333333333
+latency_sec
+2.236666666666667
+latency_sec_median
+2.01
+latency_sec_max
+2.93
+input_tokens
+10316
+output_tokens
+582
+cost_usd
+0.0045498
+Parameters (13)
+Search parameters
+Parameter
+Value
+model
+gemini-3.5-flash-lite
+instructions_sha
+f5b3ae3f5037
+tools_sha
+a56c8c139d05
+index_sha
+600d7a3633d8
+embedding_model
+gemini-embedding-001 (768次元)
+rag_top_k
+5
+eval_set
+data/eval/lec08_regression.jsonl v1
+eval_set_sha
+c30b872a05e2
+judge
+ルール判定（LLM 採点なし）
+git_commit
+5b038ca
+git_dirty
+True
+repeat
+1
+model_version
+gemini-3.5-flash-lite
+
+
+Inputs
+query
+ループ ツールの結果を自動的にモデルに入力する
+Outputs
+results
+- page_id: lec03-main-p012
+  document_id: lec03-main
+  lecture: 3
+  document_title: AIエージェント
+  section: Part 2 エージェントを組み立てる
+  title: ループ：ツールの結果を自動的にモデルに入力する
+  page: 12
+  content: |-
+    ループ：ツールの結果を自動的にモデルに入力する
+    出典）Willison「tools in a loop」（2025/9/18）、Yao et al.（2022）ReAct を基に作成。
+    ©MATSUO-IWASAWA LAB, THE UNIVERSITY OF TOKYO
+    モデル...
+
+
+STEP3
+uv run --with mlflow==3.18.0 python -m app.gate --name 元に戻した
+[条件] モデル gemini-3.5-flash-lite ／ 指示 b922c00126d0 ／ 評価セット data/eval/lec08_regression.jsonl v1 ／ コミット 5b038ca（未コミットの変更あり）
+[段階0] テストを実行します（LLM を呼びません）
+  28 passed in 4.87s
+  ベースラインから変わったもの: なし（答えを決めるものは同じです。CI なら段階1を省けます）
+[段階1] 退行ケース 3 件で回答を作り、ルールで判定します（LLM を呼びます）
+  lec01-5steps   出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・2.0 秒）
+  lec02-lora     出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・1.7 秒）
+  lec03-loop     出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 3 回・2.9 秒）
+[集計]
+  退行ケースの合格率: 1.00（ベースライン 1.00 ± 0.00）
+  出典付与率: 1.00（ベースライン 1.00 ± 0.00）
+  検索エラーの割合: 0.00（ベースライン 0.00）
+  1回の質問のモデル応答: 2.33（ベースライン 2.33）
+  1回の質問の時間: 平均 2.2 秒・中央値 2.0 秒・最大 2.9 秒（ベースライン 平均 2.6 秒）
+[判定] 合格：退行ケースはすべて合格しました
+[run] MLflow に記録しました（experiment: lec08-gate ／ run: 元に戻した）
+  画面で見るには、別のターミナルで次を実行します:
+  uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
+2026/12/12 05:37:31 INFO mlflow.tracing.export.async_export_queue: Flushing the async trace logging queue before program exit. This may take a while...
+
+
+宿題：
+AIE_MODEL=gemini-3.1-flash-lite uv run --with mlflow==3.18.0 python -m app.gate --repeat 3 --name 予備モデル
+[条件] モデル gemini-3.1-flash-lite ／ 指示 b922c00126d0 ／ 評価セット data/eval/lec08_regression.jsonl v1 ／ コミット 5b038ca（未コミットの変更あり）
+[段階0] テストを実行します（LLM を呼びません）
+  28 passed in 4.58s
+  ベースラインから変わったもの: モデル（答えが変わりうるので、段階1で測る必要があります）
+[段階1] 退行ケース 3 件で回答を作り、ルールで判定します（LLM を呼びます）
+  --- 1 回目 ---
+  lec01-5steps   出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・3.6 秒）
+  lec02-lora     出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・2.2 秒）
+  lec03-loop     出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・2.4 秒）
+  --- 2 回目 ---
+  lec01-5steps   出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・2.2 秒）
+  lec02-lora     出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・2.1 秒）
+  lec03-loop     出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・2.2 秒）
+  --- 3 回目 ---
+  lec01-5steps   出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・2.1 秒）
+  lec02-lora     出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・2.2 秒）
+  レート制限に達しました。1分ほど待ってから再実行してください。（30 秒待って再実行します）
+  レート制限に達しました。1分ほど待ってから再実行してください。（30 秒待って再実行します）
+  lec03-loop     出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・3.0 秒）
+[集計]
+  退行ケースの合格率: 1.00 ± 0.00（ベースライン 1.00 ± 0.00）
+  出典付与率: 1.00 ± 0.00（ベースライン 1.00 ± 0.00）
+  検索エラーの割合: 0.00（ベースライン 0.00）
+  1回の質問のモデル応答: 2.00（ベースライン 2.33）
+  1回の質問の時間: 平均 2.5 秒・中央値 2.2 秒・最大 3.6 秒（ベースライン 平均 2.6 秒）
+[判定] 合格：退行ケースはすべて合格しました
+[run] MLflow に記録しました（experiment: lec08-gate ／ run: 予備モデル）
+  画面で見るには、別のターミナルで次を実行します:
+  uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
+2026/12/12 05:42:17 INFO mlflow.tracing.export.async_export_queue: Flushing the async trace logging queue before program exit. This may take a while...
+
